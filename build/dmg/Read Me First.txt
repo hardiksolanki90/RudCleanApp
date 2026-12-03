@@ -1,0 +1,11 @@
+RudCleanApp for macOS 14 (Sonoma) or later. Apple silicon and Intel.
+
+Install
+1. Drag RudCleanApp onto the Applications folder.
+2. Open RudCleanApp. macOS says it can't verify the developer, because the app
+   isn't notarized by Apple. Click Done (not Move to Trash).
+3. Open System Settings > Privacy & Security, scroll down, click "Open Anyway"
+   next to RudCleanApp, and confirm. You only do this once.
+
+Optional: to let it find and clear browser data, turn RudCleanApp on under
+System Settings > Privacy & Security > Full Disk Access.
