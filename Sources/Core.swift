@@ -286,11 +286,12 @@ enum Disk {
         )
     }
 
-    /// Third-party apps in /Applications and ~/Applications (one level of subfolders included).
+    /// Every app in /Applications and ~/Applications (one level of subfolders included), Apple's App Store apps too.
+    /// Links are skipped: /Applications/Safari.app points into the sealed system volume and can't be removed.
     static func apps() -> [AppInfo] {
         appBundles(in: [URL(fileURLWithPath: "/Applications"), home.appendingPathComponent("Applications")])
+            .filter { (try? $0.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true }
             .compactMap(info(for:))
-            .filter { !$0.bundleID.hasPrefix("com.apple.") }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
