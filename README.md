@@ -4,6 +4,8 @@ A Mac cleaner and maintenance app for **macOS 14 (Sonoma) or later**, on Apple s
 Written in SwiftUI with no third-party code and no Xcode project: plain Swift files, compiled by a
 shell script.
 
+**[Download RudCleanApp.dmg](https://drive.google.com/file/d/1WK1Tr8BxStRUfIENS7KSAobPdb05B9WT/view?usp=sharing)**
+
 Everything it removes goes to the **Trash**, so you can put it back. Tasks that need admin rights use
 **macOS's own password dialog**; RudCleanApp never sees your password.
 
@@ -24,7 +26,7 @@ Everything it removes goes to the **Trash**, so you can put it back. Tasks that 
 
 ### From the DMG
 
-1. Open `RudCleanApp.dmg`.
+1. [Download RudCleanApp.dmg](https://drive.google.com/file/d/1WK1Tr8BxStRUfIENS7KSAobPdb05B9WT/view?usp=sharing) and open it.
 2. Drag **RudCleanApp** onto the **Applications** shortcut.
 3. Open RudCleanApp from Applications.
 4. The first time, macOS says it can't verify the developer, because the app isn't notarized by
