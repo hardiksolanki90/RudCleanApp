@@ -6,8 +6,9 @@ struct Item: Identifiable, Hashable {
     let size: Int64
     var isDir = false
     var note: String? = nil
+    var title: String? = nil
     var id: URL { url }
-    var name: String { url.lastPathComponent }
+    var name: String { title ?? url.lastPathComponent }
 }
 
 struct ItemGroup: Identifiable {
@@ -105,7 +106,7 @@ enum Disk {
     // MARK: Cleanup
 
     struct JunkCategory {
-        enum Mode { case children, whole, installers }
+        enum Mode { case children, whole, installers, appCaches, tempCaches }
         let name: String
         let paths: [String]
         var mode = Mode.children
@@ -118,6 +119,8 @@ enum Disk {
     /// limited to the user's own folders (no root helper).
     static let junkCategories: [JunkCategory] = [
         .init(name: "User caches", paths: ["Library/Caches"]),
+        .init(name: "App caches", paths: [], mode: .appCaches),
+        .init(name: "macOS temporary caches", paths: [], mode: .tempCaches, preselect: false),
         .init(name: "User logs", paths: ["Library/Logs"]),
         .init(name: "Xcode junk", paths: [
             "Library/Developer/Xcode/DerivedData", "Library/Developer/Xcode/iOS DeviceSupport",
@@ -131,9 +134,39 @@ enum Disk {
         .init(name: "iOS device backups", paths: ["Library/Application Support/MobileSync/Backup"], preselect: false),
     ]
 
+    static let cacheFolderNames: Set<String> = ["Cache", "Code Cache", "GPUCache", "DawnCache", "ShaderCache", "CacheStorage"]
+
+    /// Cache folders that live outside ~/Library/Caches: Electron/Chromium apps (up to four levels down in
+    /// Application Support), sandboxed app containers and ~/.cache. macOS lists Containers only with Full Disk Access.
+    static func appCaches(support: URL = library.appendingPathComponent("Application Support"),
+                          containers: URL = library.appendingPathComponent("Containers"),
+                          dotCache: URL = home.appendingPathComponent(".cache")) -> [Item] {
+        var found: [(url: URL, title: String)] = []
+        let depth = support.resolvingSymlinksInPath().pathComponents.count
+        let e = fm.enumerator(at: support, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsPackageDescendants],
+                              errorHandler: { _, _ in true })
+        while let u = e?.nextObject() as? URL {
+            let match = cacheFolderNames.contains(u.lastPathComponent) && (try? u.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+            if match { found.append((u, u.resolvingSymlinksInPath().pathComponents.dropFirst(depth).joined(separator: "/"))) }
+            if match || (e?.level ?? 0) >= 4 { e?.skipDescendants() }
+        }
+        for c in list(containers) {
+            let caches = c.appendingPathComponent("Data/Library/Caches")
+            if fm.fileExists(atPath: caches.path) { found.append((caches, c.lastPathComponent + "/Caches")) }
+        }
+        // Hugging Face models are listed under "Local AI models".
+        for k in list(dotCache) where k.lastPathComponent != "huggingface" { found.append((k, ".cache/" + k.lastPathComponent)) }
+        return zip(found, sizes(found.map(\.url))).map { Item(url: $0.url, size: $1, isDir: true, title: $0.title) }
+    }
+
     static func scan(_ c: JunkCategory) -> ItemGroup? {
         let me = Bundle.main.bundleIdentifier
         var items: [Item] = []
+        if c.mode == .appCaches { items = appCaches() }
+        if c.mode == .tempCaches {
+            // /var/folders/xx/yyyy/T is the temp folder; its sibling C holds the per-user caches.
+            items = children(of: URL(fileURLWithPath: NSTemporaryDirectory()).deletingLastPathComponent().appendingPathComponent("C"))
+        }
         for p in c.paths {
             let url = home.appendingPathComponent(p)
             guard fm.fileExists(atPath: url.path) else { continue }
@@ -145,6 +178,8 @@ enum Disk {
             case .installers:
                 let found = list(url).filter { installerExtensions.contains($0.pathExtension.lowercased()) }
                 items += zip(found, sizes(found)).map { Item(url: $0, size: $1) }
+            case .appCaches, .tempCaches:
+                break
             }
         }
         items = items.filter { $0.size > 0 && $0.name != me }.sorted { $0.size > $1.size }

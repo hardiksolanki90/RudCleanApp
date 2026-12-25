@@ -17,6 +17,16 @@ precondition(Disk.size(tmp) == kids[0].size + kids[1].size, "total equals sum of
 precondition(Disk.largeFiles(in: tmp, atLeast: 1_000_000).map(\.name) == ["a.bin"], "large files filter")
 precondition(Disk.largeFiles(in: [tmp], atLeast: 1_000_000, olderThan: 30).isEmpty, "fresh files are not old")
 
+// App cache discovery: finds Electron caches up to four levels deep, skips deeper ones, other folders and Hugging Face
+let support = tmp.appendingPathComponent("support"), dot = tmp.appendingPathComponent("dot")
+for d in ["ClickUp/Cache", "Cursor/WebStorage/4/CacheStorage", "Teams/Service Worker/CacheStorage", "A/B/C/D/Cache", "Notes/Data", "Foo/Cache/Cache"] {
+    try fm.createDirectory(at: support.appendingPathComponent(d), withIntermediateDirectories: true)
+    try Data(repeating: 1, count: 100).write(to: support.appendingPathComponent(d + "/x"))
+}
+for d in ["huggingface", "pip"] { try fm.createDirectory(at: dot.appendingPathComponent(d), withIntermediateDirectories: true) }
+let caches = Disk.appCaches(support: support, containers: tmp.appendingPathComponent("none"), dotCache: dot).map(\.name).sorted()
+precondition(caches == [".cache/pip", "ClickUp/Cache", "Cursor/WebStorage/4/CacheStorage", "Foo/Cache", "Teams/Service Worker/CacheStorage"], "app caches: \(caches)")
+
 // Duplicate detection groups identical content only
 let dupes = tmp.appendingPathComponent("dupes")
 try fm.createDirectory(at: dupes, withIntermediateDirectories: true)

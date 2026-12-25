@@ -76,6 +76,8 @@ System junk, grouped by kind:
 | Group | Where | Ticked by default |
 |---|---|---|
 | User caches | `~/Library/Caches` | Yes |
+| App caches | `Cache`, `Code Cache`, `GPUCache`, `CacheStorage` folders up to four levels deep in `~/Library/Application Support` (Teams, Slack, ClickUp, Cursor, Postman…), `~/Library/Containers/*/Data/Library/Caches`, `~/.cache` | Yes |
+| macOS temporary caches | The per-user cache folder in `/private/var/folders` | No |
 | User logs | `~/Library/Logs` | Yes |
 | Xcode junk | DerivedData, iOS/watchOS DeviceSupport, simulator caches | Yes |
 | Developer caches | npm, Gradle, pnpm, Cargo, Go module caches | Yes |
